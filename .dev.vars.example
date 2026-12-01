@@ -1,0 +1,4 @@
+# Copy to .dev.vars for local development (never commit .dev.vars).
+SPOTIFY_CLIENT_ID=paste-client-id-here
+SPOTIFY_CLIENT_SECRET=paste-client-secret-here
+ROOM_PASSCODE=pick-a-long-passphrase

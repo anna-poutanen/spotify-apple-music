@@ -1,0 +1,25 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "jam",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-06-01",
+  "observability": { "enabled": true },
+
+  // The web UI (public/) is served as static assets; only /api/* runs the Worker.
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS",
+    "run_worker_first": ["/api/*"]
+  },
+
+  // One Durable Object instance ("the room") holds the queue, the Spotify
+  // token, the imported playlists, the live WebSocket connections, and the
+  // alarm that drives playback.
+  "durable_objects": {
+    "bindings": [{ "name": "ROOM", "class_name": "Room" }]
+  },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }]
+
+  // Secrets (set with `npx wrangler secret put NAME`, or in .dev.vars locally):
+  //   SPOTIFY_CLIENT_ID, SPOTIFY_CLIENT_SECRET, ROOM_PASSCODE
+}

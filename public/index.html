@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#14121c" media="(prefers-color-scheme: dark)" />
+  <meta name="theme-color" content="#f6f5fa" media="(prefers-color-scheme: light)" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Jam" />
+  <title>Jam</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%B6%3C/text%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <!-- Login -->
+  <main id="login" class="center" hidden>
+    <form id="login-form" class="card narrow">
+      <h1>🎶 Jam</h1>
+      <p class="muted" id="login-hint">Enter the passcode and your name.</p>
+      <label id="passcode-row">Passcode
+        <input id="passcode" type="password" autocomplete="current-password" required />
+      </label>
+      <label>Your name (shown on songs you add)
+        <input id="name" maxlength="40" autocomplete="nickname" required />
+      </label>
+      <button class="primary" type="submit">Join</button>
+      <p class="error" id="login-error" hidden></p>
+    </form>
+  </main>
+
+  <main id="setup" class="center" hidden>
+    <div class="card narrow">
+      <h1>Almost there</h1>
+      <p>The server has no <code>ROOM_PASSCODE</code> yet. Set it with
+        <code>npx wrangler secret put ROOM_PASSCODE</code> (or in <code>.dev.vars</code> locally), then reload.</p>
+    </div>
+  </main>
+
+  <!-- App -->
+  <div id="app" hidden>
+    <header class="top">
+      <div class="brand">🎶 Jam <span id="conn" class="dot" title="Live connection"></span></div>
+      <div id="online" class="online"></div>
+      <button id="open-settings" class="icon-btn" aria-label="Settings">⚙︎</button>
+    </header>
+
+    <div class="layout">
+      <section class="col">
+        <div id="now" class="card now"></div>
+        <div id="banner" class="banner" hidden></div>
+
+        <div class="card">
+          <h2>Up next</h2>
+          <div id="up-next"></div>
+          <ol id="queue" class="list"></ol>
+          <details id="history-box">
+            <summary>Recently played</summary>
+            <ol id="history" class="list dim"></ol>
+          </details>
+        </div>
+      </section>
+
+      <section class="col">
+        <div class="card add">
+          <h2>Add songs</h2>
+          <nav class="tabs" role="tablist">
+            <button role="tab" data-tab="spotify" aria-selected="true">Spotify</button>
+            <button role="tab" data-tab="apple">Apple Music</button>
+            <button role="tab" data-tab="link">Link</button>
+            <button role="tab" data-tab="playlists">My playlists</button>
+          </nav>
+
+          <div class="tab" data-panel="spotify">
+            <input id="sp-q" type="search" placeholder="Search Spotify…" autocomplete="off" />
+            <ol id="sp-results" class="list"></ol>
+            <button id="sp-more" class="ghost" hidden>More results</button>
+          </div>
+
+          <div class="tab" data-panel="apple" hidden>
+            <div class="row">
+              <input id="am-q" type="search" placeholder="Search Apple Music catalog…" autocomplete="off" />
+              <select id="am-country" aria-label="Apple Music store country"></select>
+            </div>
+            <ol id="am-results" class="list"></ol>
+          </div>
+
+          <div class="tab" data-panel="link" hidden>
+            <form id="link-form" class="row">
+              <input id="link-q" type="url" placeholder="Paste an Apple Music or Spotify link" autocomplete="off" />
+              <button class="primary" type="submit">Look up</button>
+            </form>
+            <p class="muted small">Song and album links work. For Apple Music playlists, use the iPhone Shortcut (see “My playlists”).</p>
+            <div id="link-result"></div>
+          </div>
+
+          <div class="tab" data-panel="playlists" hidden>
+            <div id="pl-list"></div>
+            <div id="pl-detail" hidden></div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <!-- "Did you mean…?" -->
+  <dialog id="match-dialog">
+    <form method="dialog" class="dialog-body">
+      <h2>Did you mean this one?</h2>
+      <p class="muted small">We couldn't be sure which Spotify track matches:</p>
+      <div id="match-source" class="source"></div>
+      <ol id="match-candidates" class="list"></ol>
+      <div class="row end">
+        <button type="button" id="match-search" class="ghost">Search Spotify myself</button>
+        <button value="cancel" class="ghost">Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Devices -->
+  <dialog id="device-dialog">
+    <form method="dialog" class="dialog-body">
+      <h2>Play on…</h2>
+      <p class="muted small">Only devices with Spotify open show up here.</p>
+      <ol id="device-list" class="list"></ol>
+      <div class="row end"><button id="device-refresh" type="button" class="ghost">Refresh</button><button value="close" class="ghost">Close</button></div>
+    </form>
+  </dialog>
+
+  <!-- Settings -->
+  <dialog id="settings-dialog">
+    <form method="dialog" class="dialog-body">
+      <h2>Settings</h2>
+
+      <label>Your name <input id="set-name" maxlength="40" /></label>
+
+      <h3>Spotify (host)</h3>
+      <p id="set-spotify" class="small"></p>
+      <div class="row wrap">
+        <a id="set-connect" class="btn primary" href="/api/spotify/login">Connect Spotify</a>
+        <button type="button" id="set-disconnect" class="ghost">Disconnect</button>
+      </div>
+      <div class="row wrap">
+        <button type="button" id="set-check" class="ghost">Run Spotify check</button>
+        <label class="inline small"><input type="checkbox" id="set-check-write" /> also test “Add to queue” (adds 1 song)</label>
+      </div>
+      <div id="check-result"></div>
+
+      <h3>iPhone Shortcut (Apple Music playlists)</h3>
+      <p class="small">“Get Contents of URL” → POST to:</p>
+      <div class="row"><input id="set-import-url" readonly /><button type="button" id="copy-import" class="ghost">Copy</button></div>
+      <p class="small">with a header <code>x-passcode</code> = your jam passcode. Full steps are in <code>docs/SHORTCUT.md</code>.</p>
+
+      <div class="row end">
+        <button type="button" id="logout" class="ghost danger">Log out</button>
+        <button value="close" class="primary">Done</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" role="status" aria-live="polite" hidden></div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
