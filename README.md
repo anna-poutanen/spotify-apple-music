@@ -1,4 +1,4 @@
-# 🎶 Jam
+# Jam
 
 A free, private "jam" web app for two people: one Spotify Premium account plays the music,
 both of you search and add songs to one shared, live queue, and the Apple Music user can
